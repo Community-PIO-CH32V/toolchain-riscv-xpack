@@ -1,0 +1,78 @@
+# Repackages a release of the xPack GNU RISC-V Embedded GCC
+# (https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack) as PlatformIO
+# packages: the archives are unchanged except for an added package.json.
+name: Package xPack RISC-V GCC
+
+on:
+  workflow_dispatch:
+    inputs:
+      xpack_version:
+        description: "xPack release, e.g. 15.2.0-1"
+        required: true
+        default: "15.2.0-1"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      XPACK_VERSION: ${{ inputs.xpack_version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download, verify and repackage
+        run: |
+          set -euo pipefail
+          # xPack release 15.2.0-1 -> PlatformIO version 1.150200.1
+          # (the platform reads the GCC major version from the second field)
+          gcc="${XPACK_VERSION%-*}"; rev="${XPACK_VERSION##*-}"
+          IFS=. read -r major minor patch <<< "$gcc"
+          pio_version="1.$(printf '%d%02d%02d' "$major" "$minor" "$patch").$rev"
+          base="https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v$XPACK_VERSION"
+          mkdir out
+          # xPack asset suffix : PlatformIO system types
+          for target in \
+              "win32-x64.zip:windows_amd64" \
+              "linux-x64.tar.gz:linux_x86_64" \
+              "linux-arm64.tar.gz:linux_aarch64" \
+              "darwin-x64.tar.gz:darwin_x86_64" \
+              "darwin-arm64.tar.gz:darwin_arm64"; do
+            asset="xpack-riscv-none-elf-gcc-$XPACK_VERSION-${target%%:*}"
+            system="${target##*:}"
+            curl -fsSL -o "$asset" "$base/$asset"
+            curl -fsSL -o "$asset.sha" "$base/$asset.sha"
+            # the .sha file is "<hash>  <file name>"
+            echo "$(cut -d' ' -f1 "$asset.sha")  $asset" | sha256sum -c -
+            rm -rf pkg && mkdir pkg
+            case "$asset" in
+              *.zip) unzip -q "$asset" -d pkg ;;
+              *) tar -xzf "$asset" -C pkg ;;
+            esac
+            dir="pkg/xpack-riscv-none-elf-gcc-$XPACK_VERSION"
+            cat > "$dir/package.json" << JSON
+          {
+            "name": "toolchain-riscv",
+            "version": "$pio_version",
+            "description": "xPack GNU RISC-V Embedded GCC $XPACK_VERSION (riscv-none-elf)",
+            "keywords": ["toolchain", "riscv", "gcc", "xpack"],
+            "homepage": "https://xpack-dev-tools.github.io/riscv-none-elf-gcc-xpack/",
+            "license": "GPL-3.0-or-later",
+            "system": ["$system"],
+            "repository": {
+              "type": "git",
+              "url": "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack"
+            }
+          }
+          JSON
+            # package.json at the archive root, keeping symlinks and modes
+            tar -C "$dir" -czf "out/toolchain-riscv-$system-$pio_version.tar.gz" .
+          done
+          (cd out && sha256sum *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Publish release v${{ inputs.xpack_version }}
+        run: |
+          gh release create "v$XPACK_VERSION" out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "xPack RISC-V GCC $XPACK_VERSION" \
+            --notes "Unchanged xPack GNU RISC-V Embedded GCC $XPACK_VERSION from https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/tag/v$XPACK_VERSION (checksums verified), with a package.json for PlatformIO."
