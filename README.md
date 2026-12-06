@@ -2,7 +2,7 @@
 
 PlatformIO packages of the [xPack GNU RISC-V Embedded GCC](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack) (`riscv-none-elf`), for [platform-ch32v](https://github.com/Community-PIO-CH32V/platform-ch32v) with `board_build.toolchain = xpack`.
 
-The release archives are the unchanged xPack archives (their SHA-256 checksums are verified against xPack's `.sha` files) with a `package.json` added at the root. The package is named `toolchain-riscv`, the name PlatformIO's registry uses for the xPack toolchain; the version encodes the GCC version, e.g. xPack `15.2.0-1` becomes `1.150200.1`.
+The release archives are the unchanged xPack archives (their SHA-256 checksums are verified against xPack's `.sha` files) with a `package.json` added at the root. The package is named `toolchain-riscv-xpack`, so that it can be installed next to WCH's toolchain (`toolchain-riscv` in platform-ch32v); the version encodes the GCC version, e.g. xPack `15.2.0-1` becomes `1.150200.1`.
 
 | PlatformIO system | xPack archive |
 |---|---|

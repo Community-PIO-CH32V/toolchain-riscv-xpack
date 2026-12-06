@@ -52,7 +52,7 @@ jobs:
             dir="pkg/xpack-riscv-none-elf-gcc-$XPACK_VERSION"
             cat > "$dir/package.json" << JSON
           {
-            "name": "toolchain-riscv",
+            "name": "toolchain-riscv-xpack",
             "version": "$pio_version",
             "description": "xPack GNU RISC-V Embedded GCC $XPACK_VERSION (riscv-none-elf)",
             "keywords": ["toolchain", "riscv", "gcc", "xpack"],
@@ -66,7 +66,7 @@ jobs:
           }
           JSON
             # package.json at the archive root, keeping symlinks and modes
-            tar -C "$dir" -czf "out/toolchain-riscv-$system-$pio_version.tar.gz" .
+            tar -C "$dir" -czf "out/toolchain-riscv-xpack-$system-$pio_version.tar.gz" .
           done
           (cd out && sha256sum *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
